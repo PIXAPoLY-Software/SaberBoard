@@ -1,7 +1,7 @@
 # SaberBoard
 A Beat Saber tournament hosting app designed to work with the MultiplayerPlus Websocket API. Features different tournament styles and customization options.
 
-This is yet another partly vibe-coded slop web app (I promise there are other projects that are not) that I made very quickly in order to host my own Beat Saber tournaments. (I promise there are other projects that are not) Feel free to use it with credit! 
+This is yet another partly vibe-coded slop web app (I promise there are other projects that are not) that I made very quickly in order to host my own Beat Saber tournaments. Feel free to use it with credit! 
 
 To connect, simply host a MultiplayerPlus room (by HardCPP) (preferably in FPFC) and click on the "live from MultiPlayer Plus" section. Leave the websocket as is and click "connect". and then "refresh player list".
 
