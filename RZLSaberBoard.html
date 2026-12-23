@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Beat Saber Tournament</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Syncopate:wght@400;700&family=Unbounded:wght@500;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0b;--panel:#131315;--panel2:#1a1a1d;--line:#26262b;--text:#f5f5f5;--mut:#8b8b92;--dim:#5c5c64;
+  --disp:"Syncopate","Segoe UI",system-ui,sans-serif;--sans:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--sans);overflow:hidden}
+body{display:flex}
+#stage{flex:1;display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:20px 40px;padding:36px 40px 28px;min-width:0;min-height:0;
+  background:radial-gradient(ellipse 70% 50% at 50% -10%,#18181b 0,transparent 70%),var(--bg)}
+h2{margin:0 0 14px;font-family:var(--disp);font-weight:400;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--mut)}
+.title{font-family:var(--tf,var(--disp));font-size:calc(clamp(18px,1.6vw,32px)*var(--tm,1));font-weight:var(--tfw,700);line-height:1.25;letter-spacing:.08em;text-transform:uppercase;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+
+/* overall standings */
+#board{position:relative}
+.row{position:absolute;left:0;right:0;height:var(--rh,56px);display:flex;align-items:center;gap:16px;padding:0 18px;border-radius:6px;
+  background:var(--panel);border-left:3px solid transparent;transition:transform .9s cubic-bezier(.2,.9,.2,1),background .4s}
+.row.r1{border-left-color:#fff;background:var(--panel2)}
+.row .rk{width:34px;font-family:var(--disp);font-weight:700;font-size:calc(var(--rh,56px)*.34);text-align:center;color:var(--mut)}
+.row.r1 .rk{color:#fff}
+.row img{width:calc(var(--rh,56px)*.68);height:calc(var(--rh,56px)*.68);border-radius:50%;object-fit:cover;background:#000}
+.row .nm{flex:1;font-weight:600;font-size:calc(var(--rh,56px)*.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pt{font-family:var(--disp);font-weight:700;font-size:calc(var(--rh,56px)*.4);min-width:70px;text-align:right;font-variant-numeric:tabular-nums}
+.row .gain{position:absolute;right:84px;font-weight:700;font-size:calc(var(--rh,56px)*.34);color:#fff;opacity:0}
+.row.pop{animation:pop 1.4s ease}
+.row.pop .gain{animation:gain 2.6s ease}
+@keyframes pop{0%{background:#3a3a40}}
+@keyframes gain{0%{opacity:0;transform:translateY(14px)}20%{opacity:1;transform:translateY(0)}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+
+/* right column */
+#side{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+#map{display:flex;gap:16px;align-items:center;background:var(--panel);border-radius:6px;padding:14px 16px;margin-bottom:22px}
+#map img{width:72px;height:72px;border-radius:4px;object-fit:cover;background:#000}
+#map .song{font-weight:700;font-size:20px}
+#map .meta{color:var(--mut);margin-top:4px;font-size:14px}
+#live{position:relative;flex:1}
+.lr{position:absolute;left:0;right:0;height:var(--lh,44px);border-radius:6px;background:var(--panel);overflow:hidden;display:flex;align-items:center;padding:0 14px;gap:10px;
+  transition:transform .7s cubic-bezier(.2,.9,.2,1)}
+.lr .bar{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.09);transition:width .8s ease;z-index:0}
+.lr.first .bar{background:rgba(255,255,255,.17)}
+.lr>*:not(.bar){position:relative;z-index:1}
+.lr .n{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .a{font-weight:700;font-variant-numeric:tabular-nums}
+.lr .p{width:46px;text-align:right;color:#fff;font-family:var(--disp);font-weight:700;font-size:13px}
+.lr .k{width:28px;color:var(--mut);font-family:var(--disp);font-weight:700;font-size:12px}
+
+/* optional background image (set in the control panel) */
+#stage{position:relative}
+.bgl{position:absolute;inset:0;z-index:0;pointer-events:none}
+#bgimg{background-size:cover;background-position:center}
+#bgdim{background:#000;opacity:0}
+body.hasbg #bgdim{opacity:var(--dim,.45)}
+#stage>*:not(.bgl){position:relative;z-index:1}
+body.hasbg .row,body.hasbg .lr,body.hasbg #map{background:rgba(19,19,21,.78)}
+body.hasbg .row.r1{background:rgba(34,34,38,.88)}
+body.hasbg #bar{text-shadow:0 2px 14px rgba(0,0,0,.65)}
+input[type=file]{width:100%;color:var(--mut);font-size:12px}
+input[type=range]{width:100%;accent-color:#fff}
+
+/* title image (replaces the text title) */
+#head{display:flex;align-items:center;gap:30px;min-width:0;margin:0 0 26px}
+#ttlImg{display:none;height:var(--th,90px);flex:none;max-width:55%;width:auto;object-fit:contain;object-position:left center;margin:0}
+/* custom message: Inter, to the right of the logo/title, behind a thin divider like the bottom bar */
+#msg{display:none;flex:1;min-width:0;align-self:stretch;align-items:center;border-left:1px solid var(--line);padding-left:30px}
+#msgTxt{font-family:var(--sans);font-weight:500;font-size:var(--ms,20px);line-height:1.35;color:#d4d4d8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:calc(var(--ms,20px)*1.35*4);overflow:hidden}
+
+/* stacked layout: standings on top, map + round results below */
+body.stacked #stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) minmax(0,1fr) auto;gap:16px 40px}
+body.stacked #head{margin-bottom:16px}
+body.stacked #map{padding:8px 14px;margin-bottom:12px}
+body.stacked #map img{width:44px;height:44px}
+body.stacked #map .song{font-size:17px}
+body.stacked h2{margin-bottom:10px}
+
+/* control panel (hidden on stream with H) */
+#panel{width:380px;background:#0e0e10;border-left:1px solid var(--line);padding:16px;overflow:auto;font-size:13px}
+#panel.hide{display:none}
+#panel h3{margin:18px 0 6px;font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--mut)}
+textarea,input[type=text],input[type=number]{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+textarea{height:110px;resize:vertical}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 11px;margin:4px 4px 0 0;cursor:pointer;font:inherit}
+button:hover{background:#26262b}
+button.p{background:#fff;color:#0a0a0b;border-color:#fff;font-weight:600}
+button.p:hover{background:#d9d9dc}
+button.g{background:transparent;border-color:#fff}
+button.g:hover{background:#26262b}
+.mp{background:var(--panel);border-radius:6px;padding:9px;margin-top:8px;border:1px solid transparent}
+.mp.sel{border-color:#5c5c64}
+.mp .t{font-weight:600}.mp .s{color:var(--mut);font-size:12px}
+#log{color:var(--mut);font-size:12px;margin-top:8px;white-space:pre-wrap;max-height:120px;overflow:auto}
+.hint{color:var(--mut);font-size:12px;margin-top:4px}
+
+/* bottom bar: big stacked Syncopate type, like the RZL title card. Everything scales with --bs (the size slider) */
+#bar{--bs:1;grid-column:1/-1;display:flex;align-items:stretch;border-top:1px solid var(--line);padding-top:calc(22px*var(--bs));margin-top:4px}
+#bar .seg{display:flex;align-items:center;gap:calc(22px*var(--bs));min-width:0}
+#bar .bmap{flex:1.35;padding-right:calc(40px*var(--bs))}
+#bar .btop{flex:1;padding-left:calc(40px*var(--bs));border-left:1px solid var(--line)}
+#bar .bleft{display:none;flex:none;min-width:calc(250px*var(--bs));padding:0 calc(40px*var(--bs));border-left:1px solid var(--line)}
+#bar .bleft .txt{flex:none}
+#bar .txt{min-width:0;flex:1}
+#bar .lbl{font-family:var(--disp);font-size:calc(11px*var(--bs));font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--mut);margin-bottom:calc(10px*var(--bs))}
+#bar .big{font-family:var(--disp);font-weight:700;font-size:calc(44px*var(--bs));line-height:1.1;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+#bar .sub{min-height:calc(18px*var(--bs));margin-top:calc(10px*var(--bs));font-family:var(--disp);font-size:calc(12px*var(--bs));letter-spacing:.18em;text-transform:uppercase;color:#b4b4ba;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar .cv{width:calc(92px*var(--bs));height:calc(92px*var(--bs));border-radius:4px;object-fit:cover;background:#000;flex:none;display:none}
+#bar .cv.av{border-radius:50%}
+/* the title image, repeated at the far left of the bar (only when one is set) */
+#barLogo{display:none;flex:none;box-sizing:content-box;height:calc(84px*var(--bs));max-width:calc(220px*var(--bs));width:auto;object-fit:contain;object-position:left center;padding-right:calc(24px*var(--bs));margin-right:2px;border-right:1px solid var(--line)}
+#bar .acc{flex:none;font-family:var(--disp);font-weight:700;font-size:calc(34px*var(--bs));color:#fff;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+/* warm-up mode (W key): the bar shows only this message */
+#warm{display:none;flex:1;min-width:0;flex-direction:column;justify-content:center;min-height:calc(100px*var(--bs))}
+body.warm #bar>.seg{display:none!important}
+body.warm #bar>#warm{display:flex}
+#warmT{font-family:var(--disp);font-weight:700;font-size:calc(44px*var(--bs));line-height:1.1;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+#warmSub{font-family:var(--sans);font-weight:500;font-size:calc(24px*var(--bs));line-height:1.35;color:#d4d4d8;margin-top:calc(12px*var(--bs));white-space:pre-wrap;overflow-wrap:anywhere;max-height:calc(24px*var(--bs)*1.35*3);overflow:hidden}
+.swap{animation:swap .5s ease}
+@keyframes swap{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+
+/* results / podium screen: fullscreen over the stage */
+#stage>#results{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:4vh 5vw 4vh;background:radial-gradient(ellipse 70% 50% at 50% -10%,#1d1d21 0,transparent 70%),var(--bg);text-align:center}
+body.showres #stage>#results{display:flex}
+body.hasbg #stage>#results{background:none}
+body.showres #stage>:not(.bgl):not(#results){visibility:hidden}
+#congrats{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.06em;line-height:1.2;color:#fff;font-size:clamp(20px,4.2vh,56px);max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;flex:none}
+#podium{flex:1;min-height:0;width:min(1100px,100%);display:flex;align-items:flex-end;justify-content:center;gap:2vw;margin:2vh 0}
+.pc{flex:1;max-width:340px;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.pc .pav{width:min(14vh,9vw);height:min(14vh,9vw);border-radius:50%;object-fit:cover;background:#000;margin-bottom:1.2vh;flex:none}
+.pc.p1 .pav{width:min(18vh,11vw);height:min(18vh,11vw)}
+.pc .pnm{font-family:var(--sans);font-weight:700;font-size:clamp(16px,3.4vh,40px);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;line-height:1.25}
+.pc.p1 .pnm{font-size:clamp(20px,4.4vh,54px)}
+.pc .ppt{font-family:var(--disp);font-weight:700;color:var(--mut);font-size:clamp(11px,2vh,22px);letter-spacing:.2em;margin:.4vh 0 1.4vh;flex:none}
+.pc .blk{width:100%;flex:none;background:var(--panel2);border:1px solid var(--line);border-bottom:0;border-radius:8px 8px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:1.6vh;
+  font-family:var(--disp);font-weight:700;font-size:clamp(28px,8vh,96px);color:#3a3a40}
+.pc.p1 .blk{background:#f5f5f5;color:#0a0a0b;border-color:#fff}
+.pc.p2 .blk{color:#8b8b92}.pc.p3 .blk{color:#5c5c64}
+.pc.p1 .pnm,.pc.p1 .ppt{color:#fff}
+#resLogo{flex:none;display:flex;justify-content:center;align-items:center;min-height:8vh}
+#resLogo img{height:min(14vh,160px);max-width:60vw;object-fit:contain;display:block}
+#resLogo .title{font-size:clamp(18px,3vh,36px)}
+#podium .none{color:var(--mut);align-self:center;font-family:var(--disp);letter-spacing:.2em;font-size:14px;text-transform:uppercase}
+
+/* panel sections (dropdowns) */
+#panel details{border-top:1px solid var(--line)}
+#panel summary{cursor:pointer;list-style:none;padding:12px 2px;font-family:var(--disp);font-size:10px;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--mut);display:flex;align-items:center;justify-content:space-between;user-select:none}
+#panel summary::-webkit-details-marker{display:none}
+#panel summary::after{content:"+";font-size:15px;letter-spacing:0}
+#panel details[open]>summary{color:var(--text)}
+#panel details[open]>summary::after{content:"\2013"}
+#panel summary:hover{color:var(--text)}
+#panel .sec{padding:0 0 14px}
+#panel .sec>.hint:first-child{margin-top:0}
+select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px;font:inherit}
+body.elim .ptsOnly{display:none!important}
+body:not(.elim) .elimOnly{display:none!important}
+
+/* elimination mode: one big scoreboard, the bottom name goes red */
+#eboard{display:none;position:relative}
+body.elim #eboard{display:block}
+body.elim #board{display:none}
+
+.row.erow{transition:transform .9s cubic-bezier(.2,.9,.2,1),background .4s,opacity .6s,border-color .4s}
+.row.erow .pt{min-width:130px}
+.row .tag{font-family:var(--disp);font-weight:700;font-size:calc(var(--rh,56px)*.22);letter-spacing:.2em;color:#ff8a8a;white-space:nowrap}
+.row .tag:empty{display:none}
+.row.erow.red,body.hasbg .row.erow.red{background:rgba(185,28,28,.34);border-left-color:#ef4444}
+.row.erow.red .nm,.row.erow.red .pt,.row.erow.red .rk{color:#ff7a7a}
+.row.erow.out{opacity:0}
+
+/* title fonts */
+body.tf-unbounded{--tf:"Unbounded","Syncopate",sans-serif;--tfw:700;--tm:.9}
+body.tf-bebas{--tf:"Bebas Neue","Impact",sans-serif;--tfw:400;--tm:1.3}
+body.tf-bebas .title{letter-spacing:.06em}
+
+/* elimination layout: leaderboard ~5/8 of the screen, big cover + map info on the right */
+body.elim #stage,body.elim.stacked #stage{grid-template-columns:minmax(0,5fr) minmax(0,3fr);grid-template-rows:minmax(0,1fr) auto}
+body.elim #liveH,body.elim #live,body.elim #meta{display:none}
+#mInfo{display:none}
+body.elim #mInfo{display:block}
+body.elim #map,body.elim.stacked #map,body.hasbg.elim #map{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:2.2vh;background:none;padding:0;margin:0;min-height:0;text-align:center}
+body.elim #map .mtx{display:flex;flex-direction:column;align-items:center;max-width:100%}
+body.elim #mInfo{text-align:left;display:grid;grid-template-columns:max-content minmax(0,max-content);column-gap:20px;align-items:baseline;max-width:100%}
+body.elim #mInfo .ir{display:contents}
+body.elim #mInfo .il{width:auto;margin-top:1.3vh}
+body.elim #mInfo .iv{margin-top:1.3vh;justify-self:start}
+body.elim #map img{display:block!important;width:min(100%,37vh);height:auto;aspect-ratio:1/1;border-radius:8px;background:var(--panel);align-self:center;object-fit:cover}
+body.elim #map .song{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.03em;font-size:clamp(18px,3.2vh,40px);line-height:1.15;max-height:2.35em;overflow:hidden;overflow-wrap:anywhere}
+#mInfo .ir{display:flex;align-items:baseline;gap:18px;margin-top:1.3vh;min-width:0}
+#mInfo .il{flex:none;width:7.5em;font-family:var(--disp);font-size:clamp(9px,1.25vh,12px);font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:var(--mut)}
+#mInfo .iv{min-width:0;font-weight:600;font-size:clamp(14px,2.4vh,26px);color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mInfo .iv.pill{border:1px solid var(--line);border-radius:99px;padding:0 14px;background:rgba(255,255,255,.06)}
+
+/* 2v2 mode: two team cards (drag names between them), extras below */
+#tboard{display:none;position:relative;flex-direction:column;gap:2vh}
+body.v2 #tboard{display:flex}
+body.v2 #eboard{display:none!important}
+body:not(.v2) .v2Only{display:none!important}
+#tvs{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1.4vw;align-items:stretch}
+.tvsmid{align-self:center;font-family:var(--disp);font-weight:700;letter-spacing:.2em;color:var(--mut);font-size:clamp(14px,2.4vh,28px)}
+.tcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:2vh 1.3vw;display:flex;flex-direction:column;min-width:0;min-height:0;transition:border-color .3s,background .3s}
+body.hasbg .tcard{background:rgba(19,19,21,.78)}
+.tcard.lead{border-color:#f5f5f5;background:var(--panel2)}
+body.hasbg .tcard.lead{background:rgba(34,34,38,.88)}
+.tcard.over{border-color:#fff;background:#232327}
+.tname{font-family:var(--disp);font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:clamp(18px,3vh,36px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.tacc{font-family:var(--disp);font-weight:700;font-size:clamp(34px,8.5vh,104px);line-height:1.1;font-variant-numeric:tabular-nums;margin:1vh 0 .4vh}
+.twins{font-family:var(--disp);font-size:clamp(9px,1.3vh,13px);letter-spacing:.28em;text-transform:uppercase;color:var(--mut);min-height:1.3em}
+.tbody{display:flex;flex-direction:column;gap:1vh;margin-top:1.4vh;flex:1;min-height:0}
+.tbody:empty::before{content:attr(data-empty);color:var(--dim);font-size:13px;letter-spacing:.1em;text-transform:uppercase;padding:1.5vh 0}
+.chip{display:flex;align-items:center;gap:14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:0 16px;height:clamp(44px,7.4vh,80px);flex:none;cursor:grab;user-select:none;min-width:0}
+.tcard.lead .chip{background:var(--bg)}
+.chip.dragging{opacity:.35}
+.chip.mvp{border-color:#f5f5f5}
+.chip img{height:70%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:#000;pointer-events:none}
+.chip .cn{flex:1;min-width:0;font-weight:600;font-size:clamp(14px,2.6vh,28px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.chip .ca{font-family:var(--disp);font-weight:700;font-size:clamp(12px,2.1vh,24px);font-variant-numeric:tabular-nums;pointer-events:none}
+body.v2 #bar .bleft{flex:1;min-width:0;padding:0 calc(40px*var(--bs))}
+body.v2 #bar .bleft .txt{flex:1}
+#tc3{flex:none;max-height:32vh;overflow:hidden;padding:1.4vh 1.3vw}
+#tc3 .tlab{font-family:var(--disp);font-size:clamp(9px,1.3vh,13px);letter-spacing:.28em;text-transform:uppercase;color:var(--mut)}
+#tc3 .tbody{flex-direction:row;flex-wrap:wrap;flex:none;margin-top:1vh;min-height:var(--xh,clamp(34px,5vh,52px))}
+#tc3 .chip{height:var(--xh,clamp(34px,5vh,52px));flex:0 1 calc(100%/var(--xc,3) - 1vh);padding:0 12px;gap:10px}
+#tc3 .chip .cn{font-size:var(--xf,clamp(14px,2.6vh,28px))}
+#tc3 .chip .ca{font-size:calc(var(--xf,clamp(14px,2.6vh,28px))*.8)}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bgl" id="bgimg"></div><div class="bgl" id="bgdim"></div>
+  <div id="left" style="min-width:0;min-height:0;overflow:hidden">
+    <div id="head">
+      <div class="title" id="ttl">BEAT SABER TOURNAMENT</div>
+      <img id="ttlImg" alt="">
+      <div id="msg"><div id="msgTxt"></div></div>
+    </div>
+    <h2 id="boardH">Overall standings</h2>
+    <div id="board"></div>
+    <div id="eboard"></div>
+    <div id="tboard">
+      <div id="tvs">
+        <div class="tcard" id="tc1" data-team="1"><div class="tname"></div><div class="tacc"></div><div class="twins"></div><div class="tbody" id="tb1" data-empty="Drop a player here"></div></div>
+        <div class="tvsmid">VS</div>
+        <div class="tcard" id="tc2" data-team="2"><div class="tname"></div><div class="tacc"></div><div class="twins"></div><div class="tbody" id="tb2" data-empty="Drop a player here"></div></div>
+      </div>
+      <div class="tcard" id="tc3" data-team="3"><div class="tlab">Not scored · extras (drag a name here or out of here)</div><div class="tbody" id="tb3" data-empty="Nobody extra"></div></div>
+    </div>
+  </div>
+  <div id="side">
+    <h2>Current map</h2>
+    <div id="map"><img id="cover" alt=""><div class="mtx"><div class="song" id="song">Waiting for first map…</div><div class="meta" id="meta"></div><div id="mInfo"></div></div></div>
+    <h2 id="liveH">Round results</h2>
+    <div id="live"></div>
+  </div>
+  <div id="bar">
+    <div class="seg bmap"><img id="barLogo" alt=""><img class="cv" id="barCover" alt=""><div class="txt"><div class="lbl" id="barLbl">Current map</div><div class="big" id="barMap">Waiting for first map…</div><div class="sub" id="barSub"></div></div></div>
+    <div class="seg bleft" id="barMaps"><div class="txt"><div class="lbl" id="barRemLbl">Maps remaining</div><div class="big" id="barRem">0</div><div class="sub" id="barRemSub"></div></div></div>
+    <div class="seg btop"><img class="cv av" id="barAv" alt=""><div class="txt"><div class="lbl" id="barTopLbl">Top player</div><div class="big" id="barTop">—</div><div class="sub" id="barTopSub"></div></div><div class="acc" id="barAcc"></div></div>
+    <div id="warm"><div id="warmT">We are currently in warm up</div><div id="warmSub"></div></div>
+  </div>
+  <div id="results"><div id="congrats"></div><div id="podium"></div><div id="resLogo"></div></div>
+</div>
+
+<div id="panel">
+  <b style="font-size:16px">Control panel</b> <span class="hint">H hides it · W warm-up bar · Space leaves results</span>
+
+  <details id="sec-mode" open><summary>Tournament mode</summary><div class="sec">
+    <select id="modeSel"><option value="points">Points (placement scoring)</option><option value="elim">Elimination (bottom player is out)</option><option value="v2">2v2 (two teams, average accuracy)</option></select>
+    <div class="hint" id="modeHint"></div>
+  </div></details>
+
+  <details id="sec-rounds" open><summary>Rounds &amp; maps</summary><div class="sec">
+    <label class="hint"><input type="checkbox" id="autoCommit"> <span id="autoLbl">Auto-commit points when the round ends</span></label>
+    <div class="hint elimOnly" id="elimInfo"></div>
+    <div id="maps"></div>
+    <div class="hint" id="startInfo">Only scores set after this moment count, so old personal bests are ignored.</div>
+    <button id="startRound">Start round now</button><button id="clearStart">Clear</button>
+  </div></details>
+
+  <details id="sec-v2" class="v2Only" open><summary>2v2 teams</summary><div class="sec">
+    <div class="hint">Drag names on the leaderboard between Team 1, Team 2 and the Not scored box (drop on a name to swap with them). Anyone beyond four players goes to Not scored.</div>
+    <div class="hint" id="tl1" style="margin-top:10px"></div>
+    <input type="text" id="tn1" placeholder="Team 1 name">
+    <div class="hint" id="tl2" style="margin-top:6px"></div>
+    <input type="text" id="tn2" placeholder="Team 2 name">
+    <div class="hint">Team names are remembered for that exact pair of players.</div>
+    <button id="v2Sync">Refresh roster from room</button><button id="v2Reset">Re-deal teams</button>
+    <div class="hint">When you join a room, everyone not in it is removed from the roster. During a round, people who leave are removed afterwards.</div>
+  </div></details>
+
+  <details id="sec-live"><summary>Live from Multiplayer+</summary><div class="sec">
+    <input type="text" id="wsUrl" placeholder="ws://localhost:2948/socket">
+    <button class="g" id="wsBtn">Connect</button><button id="wsImport">Import lobby players</button>
+    <button id="resync" title="Use if the app seems stuck after the game dropped you">Resync</button><button id="refreshMap">Refresh map feed</button>
+    <div class="hint" id="wsInfo">Not connected. Match players by their platform ID (or name) from your player list.</div>
+    <div class="hint" id="mapInfoStat">Map feed: off</div>
+    <input type="text" id="mapName" placeholder="Map name override, live rounds only (optional)">
+  </div></details>
+
+  <details id="sec-players"><summary>Players</summary><div class="sec">
+    <textarea id="plIn" placeholder="One per line:&#10;ScoreSaber ID&#10;or: ID, Display Name&#10;(the ID is the number in their scoresaber.com/u/… link)"></textarea>
+    <button class="p" id="savePl">Save players</button>
+    <div class="hint">Names and avatars are fetched automatically.</div>
+    <div class="hint" style="margin-top:12px">Hide from the leaderboards (e.g. your own username, several allowed separated by commas):</div>
+    <input type="text" id="exclIn" placeholder="Your username">
+    <div class="hint">Hidden players aren't listed, don't take a place, points or an elimination.</div>
+  </div></details>
+
+  <details id="sec-points" class="ptsOnly"><summary>Points &amp; map count</summary><div class="sec">
+    <input type="number" id="topPts" placeholder="Points for 1st (blank = number of players)">
+    <div class="hint">1st gets that many, each place below gets 1 less (min 0). No score = 0.</div>
+    <div class="hint" style="margin-top:12px">Total number of maps (blank = hide the counter):</div>
+    <input type="number" id="totalMaps" min="1" placeholder="Total number of maps">
+    <div class="hint" id="remInfo"></div>
+  </div></details>
+
+  <details id="sec-look"><summary>Look &amp; layout</summary><div class="sec">
+    <div class="hint">Tournament title:</div>
+    <input type="text" id="titleIn" placeholder="BEAT SABER TOURNAMENT">
+    <div class="hint" style="margin-top:8px">Title font:</div>
+    <select id="titleFont"><option value="syncopate">Syncopate (wide, default)</option><option value="unbounded">Unbounded (wide, rounded, bold)</option><option value="bebas">Bebas Neue (tall, condensed)</option></select>
+    <div class="hint" style="margin-top:8px">Or show an image instead of text (a PNG with a transparent background works best):</div>
+    <input type="file" id="ttlFile" accept="image/*">
+    <div class="hint">Image height:</div>
+    <input type="range" id="ttlH" min="30" max="260" value="90">
+    <button id="ttlClear">Use text title again</button>
+    <div class="hint" style="margin-top:12px">Custom message (shown next to the title):</div>
+    <textarea id="msgIn" placeholder="e.g. Round 2 · Top 8 advance · Follow along on Twitch (leave empty to hide)" style="height:84px"></textarea>
+    <div class="hint">Text size:</div>
+    <input type="range" id="msgSize" min="14" max="44" value="20">
+    <label class="hint" style="display:block;margin-top:12px"><input type="checkbox" id="stackedChk"> Stacked layout (standings on top, map and round results below)</label>
+    <div class="hint" style="margin-top:8px">Bottom bar size (height and length scale together):</div>
+    <input type="range" id="barSize" min="60" max="160" value="100">
+    <div class="hint" style="margin-top:12px">Background image:</div>
+    <input type="file" id="bgFile" accept="image/*">
+    <div class="hint">Darken the image so text stays readable:</div>
+    <input type="range" id="bgDim" min="0" max="90" value="45">
+    <button id="bgClear">Remove background</button>
+  </div></details>
+
+  <details id="sec-warm"><summary>Warm-up bar (W key)</summary><div class="sec">
+    <textarea id="warmIn" style="height:70px" placeholder="Text shown under “We are currently in warm up” (optional)"></textarea>
+    <button id="warmBtn">Toggle warm-up bar</button>
+    <div class="hint">Press W to switch the bottom bar to warm-up, and W again to go back.</div>
+  </div></details>
+
+  <details id="sec-results"><summary>Results screen</summary><div class="sec">
+    <textarea id="congIn" style="height:70px" placeholder="Congratulations text. {winner} = first place's name"></textarea>
+    <label class="hint"><input type="checkbox" id="noAutoRes"> Don't show results automatically (use the button instead)</label>
+    <button class="p" id="endTourney">End tournament &amp; show results</button><button id="resBack">Back to leaderboard</button>
+    <div class="hint">Press Space to leave the results screen. Results appear ~8s after the last map is committed (points mode, with a total set) or when one player is left (elimination).</div>
+  </div></details>
+
+  <details id="sec-sab"><summary>ScoreSaber maps (optional)</summary><div class="sec">
+    <input type="text" id="mapIn" placeholder="Paste ScoreSaber leaderboard link or ID">
+    <button class="p" id="addMap">Add map</button>
+    <label class="hint" style="display:block"><input type="checkbox" id="auto"> Auto-refresh selected map every 10s</label>
+  </div></details>
+
+  <details id="sec-extras"><summary>Extras &amp; log</summary><div class="sec">
+    <button id="demo">Demo mode</button><button id="reset">Reset all</button>
+    <div id="log"></div>
+  </div></details>
+</div>
+
+<script>
+const API=location.protocol.startsWith("http")?"/api":"https://scoresaber.com/api"; // /api = relayed by server.js
+const $=id=>document.getElementById(id);
+let S=null;try{S=JSON.parse(localStorage.getItem("bsTourney")||"null")}catch(e){}
+S=S||{title:"BEAT SABER TOURNAMENT",players:[],maps:[],sel:null,roundStart:null,topPts:null};
+let timer=null;
+/* Saving must never throw: a full browser storage used to abort commit() half-way, leaving buttons that "did nothing".
+   Big embedded map covers and the transient flash flag are not persisted. */
+const save=()=>{
+  try{localStorage.setItem("bsTourney",JSON.stringify(S,(k,v)=>(k==="flash"||(k==="cover"&&typeof v==="string"&&v.startsWith("data:")))?undefined:v))}
+  catch(e){logOnce("Couldn't save to browser storage ("+e.message+"). The app keeps working, but a restart may lose recent changes.")}
+};
+const log=m=>{$("log").textContent=new Date().toLocaleTimeString()+"  "+m+"\n"+$("log").textContent};
+let lastLog="";const logOnce=m=>{if(m!==lastLog){lastLog=m;log(m)}};
+window.addEventListener("error",e=>logOnce("Script error: "+e.message));
+window.addEventListener("unhandledrejection",e=>logOnce("Error: "+((e.reason&&e.reason.message)||e.reason)));
+
+async function api(path){
+  const r=await fetch(API+path);
+  if(!r.ok) throw new Error(r.status+" "+path);
+  return r.json();
+}
+
+/* ---------- scoring ---------- */
+/* ---- hidden players (e.g. the host): matched by display name or ID, never listed, ranked or given points ---- */
+function excludedList(){return (S.exclude||"").split(/[,\n]/).map(x=>x.trim().toLowerCase()).filter(Boolean)}
+function isExcluded(id,name){
+  const ex=excludedList();if(!ex.length)return false;
+  return ex.includes(String(id==null?"":id).toLowerCase())||ex.includes(String(name||"").trim().toLowerCase());
+}
+const isElim=()=>S.mode==="elim";
+const is2v2=()=>S.mode==="v2";
+/* ---- 2v2: teams ---- */
+/* S.team[id] = 1 | 2 | 3 (3 = extras, not scored). S.teamNames[sortedIds] = custom name for that exact pair. */
+function ensureTeams(promote){
+  S.team=S.team||{};let ch=false;const ps=active();
+  const set=(q,t)=>{if(S.team[q.id]!==t){S.team[q.id]=t;ch=true}};
+  const cnt=t=>ps.filter(q=>S.team[q.id]===t).length;
+  [1,2].forEach(t=>ps.filter(q=>S.team[q.id]===t).slice(2).forEach(q=>set(q,3)));          // a team never has more than 2
+  ps.forEach(q=>{if(![1,2,3].includes(S.team[q.id]))set(q,cnt(1)<2?1:cnt(2)<2?2:3)});
+  if(promote)[1,2].forEach(t=>{while(cnt(t)<2){const x=ps.find(q=>S.team[q.id]===3);if(!x)break;set(x,t)}});   // fill an open slot from the extras
+  return ch;
+}
+function teamLists(){ensureTeams(false);const ps=active();return{1:ps.filter(q=>S.team[q.id]===1),2:ps.filter(q=>S.team[q.id]===2),3:ps.filter(q=>S.team[q.id]===3)}}
+const teamKey=list=>list.map(q=>q.id).sort().join("|");
+function teamNameOf(list,slot){
+  const k=teamKey(list);
+  if(k&&S.teamNames&&S.teamNames[k])return S.teamNames[k];
+  return list.length?list.map(q=>q.name).join(" & "):"Team "+slot;
+}
+const teamWins=key=>key?S.maps.filter(x=>x.committed&&x.winKey===key).length:0;
+/* average accuracy of both members (a missing score counts as 0); `lists` lets a recorded round be re-judged with the teams it was played with */
+function teamStats(m,lists){
+  lists=lists||teamLists();
+  const acc=id=>{const r=m&&m.results&&m.results.find(x=>x.id===id);return r&&r.acc>0?r.acc:0};
+  const t={};
+  [1,2].forEach(i=>{
+    const list=lists[i]||[],key=teamKey(list),a=list.length?list.reduce((x,q)=>x+acc(q.id),0)/list.length:0;
+    t[i]={list,key,acc:a,name:teamNameOf(list,i),wins:teamWins(key)};
+  });
+  let lead=0,tie=false;
+  if(t[1].acc>0||t[2].acc>0){
+    if(t[1].acc>t[2].acc+0.0049)lead=1;else if(t[2].acc>t[1].acc+0.0049)lead=2;else tie=true;
+  }
+  let mvp=null;
+  [1,2].forEach(i=>t[i].list.forEach(q=>{const a=acc(q.id);if(a>0&&(!mvp||a>mvp.acc||(a===mvp.acc&&q.name<mvp.p.name)))mvp={p:q,acc:a}}));
+  return{t,lead,tie,mvp};
+}
+/* roster follows the room: anyone not in the room is deleted (a full sync after RoomJoined/leave), newcomers are added */
+function v2Sync(manual){
+  const full=lobby.synced;
+  if(!full&&!Object.keys(lobby.present).length){if(manual)log("No room data yet. Connect, then join (or rejoin) the room so Multiplayer+ reports who is in it.");return}
+  const want=new Map();
+  Object.keys(lobby.present).forEach(l=>{const i=lobby.players[l];if(i&&!isExcluded(i.id,i.name))want.set(i.id,i.name)});
+  const before=S.players.length;
+  let list=full?S.players.filter(q=>want.has(q.id)):S.players.slice();
+  const removed=full?S.players.filter(q=>!want.has(q.id)).map(q=>q.name):[];
+  const have=new Set(list.map(q=>q.id));let added=0;
+  want.forEach((name,id)=>{if(!have.has(id)){list.push({id,name,avatar:""});added++}});
+  list.forEach(q=>{const n=want.get(q.id);if(n)q.name=n});
+  S.players=list;lobby.pendingSync=false;
+  ensureTeams(true);save();render();
+  if(added||removed.length||manual)log(`Roster synced with the room: ${list.length} player(s)`+(added?`, +${added} joined`:"")+(removed.length?`, removed ${removed.join(", ")}`:"")+".");
+}
+/* players eliminated by committed maps (elimination mode); `except` = a map whose own elimination is ignored */
+function elimIds(except){const set=new Set();S.maps.forEach(m=>{if(m.committed&&m.elimId&&m!==except)set.add(m.elimId)});return set}
+function pool(m){const ex=isElim()?elimIds(m):null;return S.players.filter(p=>!isExcluded(p.id,p.name)&&!(ex&&ex.has(p.id)))}
+function active(){return pool(null)}
+/* the player who would go out on map m: lowest score among the players still in (no score = lowest) */
+function bottomOf(m){
+  const ps=pool(m);if(ps.length<2||!m.results)return null;
+  const sc=id=>{const r=m.results.find(x=>x.id===id);return r&&r.score>0?r.score:0};
+  const arr=ps.map(p=>({p,s:sc(p.id)})).sort((a,b)=>a.s-b.s||a.p.name.localeCompare(b.p.name));
+  return{p:arr[0].p,score:arr[0].s,tie:arr[1].s===arr[0].s};
+}
+function resExcluded(r){const p=S.players.find(x=>x.id===r.id);return !!p&&isExcluded(p.id,p.name)}
+function refreshExcluded(){
+  const m=lobby.roundMap;
+  computeTop();
+  if(m&&m.live&&!m.committed&&!m.edited&&m.results)m.results=assignPoints(liveResults());   // live round: rebuild from the room's scores
+  S.maps.forEach(x=>{                                                            // other unfinished maps: drop them and re-rank (re-pull to bring someone back)
+    if((!x.live||x.edited)&&!x.committed&&x.results)x.results=assignPoints(x.results.filter(r=>!resExcluded(r)));
+  });
+  save();render();
+}
+function topPoints(){return S.topPts||active().length}
+function assignPoints(results){
+  const N=topPoints();
+  results.sort((a,b)=>b.score-a.score);
+  let i=0;
+  results.forEach(r=>{ if(r.score>0){ r.rank=i+1; r.points=Math.max(N-i,0); i++; } else { r.rank=null; r.points=0; } });
+  return results;
+}
+function totalFor(id){
+  let t=0;S.maps.filter(m=>m.committed).forEach(m=>{const r=m.results.find(x=>x.id===id);if(r)t+=r.points});return t;
+}
+function lastGain(id){
+  const m=[...S.maps].reverse().find(m=>m.committed);if(!m)return 0;
+  const r=m.results.find(x=>x.id===id);return r?r.points:0;
+}
+
+/* ---------- pulling ---------- */
+async function pullMap(m){
+  if(!S.players.length){log("Add players first.");return}
+  if(m.committed){log("Map already committed. Undo it first to re-pull.");return}
+  try{
+    if(!m.song){
+      const info=await api(`/leaderboard/by-id/${m.lb}/info`);
+      m.song=info.songName+(info.songSubName?" "+info.songSubName:"");
+      m.author=info.songAuthorName;
+      m.diff=(info.difficulty&&info.difficulty.difficultyRaw||"").split("_")[1]||"";
+      m.maxScore=info.maxScore||0;
+      m.cover=info.coverImage||"";
+    }
+    const want=new Map(active().map(p=>[p.id,p]));
+    const found=new Map();
+    let page=1,total=Infinity,per=12;
+    while(found.size<want.size&&(page-1)*per<total&&page<=60){
+      const d=await api(`/leaderboard/by-id/${m.lb}/scores?page=${page}`);
+      total=d.metadata.total;per=d.metadata.itemsPerPage||12;
+      for(const s of d.scores){
+        const id=s.leaderboardPlayerInfo.id;
+        if(!want.has(id)||found.has(id))continue;
+        if(S.roundStart&&Date.parse(s.timeSet)<S.roundStart-5000)continue;
+        found.set(id,s);
+      }
+      page++;
+    }
+    const results=active().map(p=>{
+      const s=found.get(p.id);
+      const score=s?s.modifiedScore:0;
+      return{id:p.id,score,acc:s&&m.maxScore?score/m.maxScore*100:null};
+    });
+    m.results=assignPoints(results);
+    m.pulledAt=Date.now();
+    log(`Pulled "${m.song}" – ${found.size}/${active().length} players have a score.`);
+  }catch(e){
+    log("Pull failed: "+e.message+"\n(If this is a CORS/network error, use Manual entry.)");
+  }
+  save();render();
+}
+function manualEntry(m){
+  const txt=prompt("One per line: playerID or name, accuracy %\nExample:\nDave, 94.31",
+    active().map(p=>p.name+", ").join("\n"));
+  if(!txt)return;
+  const entries=txt.split("\n").map(l=>l.split(",").map(x=>x.trim())).filter(a=>a.length>1&&parseFloat(a[1])>0);
+  const results=active().map(p=>{
+    const e=entries.find(a=>a[0]===p.id||a[0].toLowerCase()===p.name.toLowerCase());
+    const acc=e?parseFloat(e[1]):null;
+    return{id:p.id,score:acc?Math.round(acc*1000):0,acc};
+  });
+  m.results=assignPoints(results);m.song=m.song||"Manual round";
+  save();render();
+}
+let editLb=null;   // map whose scores are being edited in the panel
+function setScore(m,pid,val){
+  if(!m.results)return;
+  const v=parseFloat(val);
+  let r=m.results.find(x=>x.id===pid);
+  if(!r){r={id:pid,score:0,acc:null};m.results.push(r)}
+  if(v>0){r.acc=Math.min(v,100);r.score=Math.round(r.acc*1000)}else{r.acc=null;r.score=0}
+  assignPoints(m.results);m.edited=true;
+  if(isElim()&&m.committed){const bt=bottomOf(m);if(bt&&bt.p.id!==m.elimId){m.elimId=bt.p.id;log("That edit changes who is eliminated: now "+bt.p.name+".")}}
+  if(is2v2()&&m.committed&&m.teamSnap){const stt=teamStats(m,m.teamSnap);m.winKey=stt.lead?stt.t[stt.lead].key:"";m.winName=stt.lead?stt.t[stt.lead].name:""}
+  save();render();
+  const p=S.players.find(x=>x.id===pid);log(`Edited ${p?p.name:pid}'s score on ${m.song||"this map"} to ${r.acc!=null?r.acc.toFixed(2)+"%":"no score"}.`);
+}
+let elimShow=null,popPending=false;
+function commit(m){
+  if(!m.results){log("Pull scores first.");return}
+  if(isElim()){
+    const bt=bottomOf(m);
+    if(!bt){log("Nothing to eliminate (needs at least 2 players still in).");return}
+    m.elimId=bt.p.id;
+    elimShow={id:bt.p.id,until:Date.now()+7000};setTimeout(render,7100);
+    log(`Eliminated ${bt.p.name}.`+(bt.tie?" (Tie at the bottom – fix it with Edit scores if that's wrong, then it re-decides.)":""));
+  }
+  if(is2v2()){   // record who won with the teams as they were played
+    const lists=teamLists(),stt=teamStats(m,lists);
+    m.teamSnap={1:lists[1].map(q=>({id:q.id,name:q.name})),2:lists[2].map(q=>({id:q.id,name:q.name}))};
+    m.winKey=stt.lead?stt.t[stt.lead].key:"";m.winName=stt.lead?stt.t[stt.lead].name:"";
+    log(stt.lead?`Round recorded: ${m.winName} wins (${stt.t[stt.lead].acc.toFixed(2)}% vs ${stt.t[stt.lead===1?2:1].acc.toFixed(2)}%).`:"Round recorded as a tie / no scores.");
+  }
+  m.committed=true;popPending=true;save();render();
+  checkAutoResults();
+}
+function uncommit(m){m.committed=false;delete m.elimId;delete m.winKey;delete m.winName;delete m.teamSnap;elimShow=null;popPending=false;save();render()}
+
+/* ---------- setup actions ---------- */
+async function savePlayers(){
+  const lines=$("plIn").value.split("\n").map(l=>l.trim()).filter(Boolean);
+  const out=[];
+  for(const l of lines){
+    const [id,...rest]=l.split(",");const pid=id.trim().replace(/\D/g,"");
+    if(!pid)continue;
+    const old=S.players.find(p=>p.id===pid);
+    let p=old||{id:pid,name:pid,avatar:""};
+    if(rest.length)p.name=rest.join(",").trim();
+    if(!old||!old.avatar){
+      let d=null,err="";
+      for(const ep of ["basic","full"]){
+        try{d=await api(`/player/${pid}/${ep}`);break}catch(e){err=e.message}
+      }
+      if(d){p.avatar=d.profilePicture;if(!rest.length)p.name=d.name}
+      else log(`Couldn't fetch player ${pid}: ${err}\n(Player is still added. Put a name after a comma, e.g. "${pid}, Dave", and scores can still be pulled.)`);
+    }
+    out.push(p);
+  }
+  S.players=out;save();render();log(`Saved ${out.length} players.`);
+}
+function addMap(){
+  const m=$("mapIn").value.match(/(\d+)\s*\/?\s*$|(\d+)/);
+  const nums=$("mapIn").value.match(/\d+/g);if(!nums)return;
+  const lb=nums[nums.length-1];
+  if(S.maps.find(x=>x.lb===lb))return;
+  S.maps.push({lb,committed:false});S.sel=lb;$("mapIn").value="";save();render();
+}
+function setAuto(){
+  clearInterval(timer);
+  if($("auto").checked){timer=setInterval(()=>{const m=S.maps.find(x=>x.lb===S.sel);if(m&&!m.committed)pullMap(m)},10000)}
+}
+
+/* ---------- rendering ---------- */
+const rows={},lrows={};
+function tween(el,to){
+  const from=el._v||0;el._v=to;if(from===to){el.textContent=to;return}
+  const t0=performance.now(),dur=900;
+  (function f(t){const k=Math.min((t-t0)/dur,1);el.textContent=Math.round(from+(to-from)*k);if(k<1)requestAnimationFrame(f)})(t0);
+}
+/* Row sizing for a list: shrink rows to fit the space; in the stacked layout, split into two columns when rows would get too small */
+function listLayout(n,avail,min,max){
+  n=Math.max(n,1);
+  let h=Math.floor(avail/n)||max,cols=1;
+  if(document.body.classList.contains("stacked")&&n>1&&h<min+2){cols=2;h=Math.floor(avail/Math.ceil(n/2))||max}
+  const floor=document.body.classList.contains("stacked")?min-6:min;   // stacked space is tight: shrink a bit more rather than cut a player off
+  return{cols,rows:Math.ceil(n/cols),h:Math.max(floor,Math.min(max,h))};
+}
+function placeRow(el,i,L,h,W){
+  const gap=14,col=Math.floor(i/L.rows),row=i%L.rows,cw=(W-gap*(L.cols-1))/L.cols;
+  el.style.width=L.cols>1?cw+"px":"";
+  el.style.transform=`translate(${col*(cw+gap)}px,${row*h}px)`;
+}
+function render(){
+  try{
+    $("ttl").textContent=S.title;
+    if(is2v2())renderTeams();else if(isElim())renderElim();else renderPoints();
+    renderBar();renderPanel();
+  }catch(e){logOnce("Display error: "+e.message)}
+  popPending=false;
+}
+function renderPoints(){
+  /* overall board */
+  const board=$("board");
+  // shrink rows when there are many players so the bottom bar never covers them
+  const avail=$("left").getBoundingClientRect().bottom-board.getBoundingClientRect().top;
+  const BL=listLayout(active().length,avail,34,62),RH=BL.h,BW=board.clientWidth;
+  board.style.setProperty("--rh",(RH-6)+"px");
+  const ranked=active().map(p=>({p,t:totalFor(p.id),g:lastGain(p.id)}))
+    .sort((a,b)=>b.t-a.t||b.g-a.g||a.p.name.localeCompare(b.p.name));
+  board.style.height=(ranked.length?BL.rows*RH:0)+"px";
+  Object.keys(rows).forEach(id=>{if(!active().find(p=>p.id===id)){rows[id].remove();delete rows[id]}});
+  const flash=popPending;
+  ranked.forEach(({p,t,g},i)=>{
+    let el=rows[p.id];
+    if(!el){
+      el=document.createElement("div");el.className="row";
+      el.innerHTML='<div class="rk"></div><img><div class="nm"></div><div class="gain"></div><div class="pt"></div>';
+      el.addEventListener("animationend",ev=>{if(ev.animationName==="gain")el.classList.remove("pop")});   // the pop plays once per commit, never loops
+      board.appendChild(el);rows[p.id]=el;
+    }
+    placeRow(el,i,BL,RH,BW);
+    el.classList.toggle("r1",i===0&&t>0);
+    el.querySelector(".rk").textContent=i+1;
+    const im=el.querySelector("img");if(im.dataset.s!==p.avatar){im.src=p.avatar||"";im.dataset.s=p.avatar}
+    im.style.display=p.avatar?"block":"none";   // no broken-image icon when there is no avatar
+    el.querySelector(".nm").textContent=p.name;
+    el.querySelector(".gain").textContent=g?"+"+g:"";
+    tween(el.querySelector(".pt"),t);
+    if(flash&&g){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}
+  });
+  /* current map + live results */
+  const m=S.maps.find(x=>x.lb===S.sel);
+  $("song").textContent=m&&m.song?m.song:"Waiting for first map…";
+  $("meta").textContent=m&&m.song?`${m.author||""} ${m.diff?"· "+m.diff:""} ${m.committed?"· ✔ counted":""}`:"";
+  $("cover").style.display=m&&m.cover?"block":"none";if(m&&m.cover)$("cover").src=m.cover;
+  const live=$("live"),res=(m&&m.results?m.results:[]).filter(r=>!resExcluded(r));
+  const ord=[...res].sort((a,b)=>(b.score-a.score)||0);
+  const sideB=$("side").getBoundingClientRect().bottom,liveT=live.getBoundingClientRect().top;
+  const LL=listLayout(ord.length,sideB-liveT,26,50),LH=LL.h;
+  live.style.setProperty("--lh",(LH-6)+"px");
+  live.style.height=(ord.length?LL.rows*LH:0)+"px";
+  Object.keys(lrows).forEach(id=>{if(!res.find(r=>r.id===id)){lrows[id].remove();delete lrows[id]}});
+  const best=Math.max(...ord.map(r=>r.acc||0),1),floor=Math.max(0,best-15);
+  ord.forEach((r,i)=>{
+    const p=S.players.find(x=>x.id===r.id);if(!p)return;
+    let el=lrows[r.id];
+    if(!el){el=document.createElement("div");el.className="lr";
+      el.innerHTML='<div class="bar"></div><div class="k"></div><div class="n"></div><div class="a"></div><div class="p"></div>';
+      live.appendChild(el);lrows[r.id]=el}
+    placeRow(el,i,LL,LH,live.clientWidth);
+    el.classList.toggle("first",r.rank===1);
+    el.querySelector(".k").textContent=r.rank?"#"+r.rank:"–";
+    el.querySelector(".n").textContent=p.name;
+    el.querySelector(".a").textContent=r.acc!=null?r.acc.toFixed(2)+"%":(r.score?r.score:"no score");
+    el.querySelector(".p").textContent=r.points?"+"+r.points:"";
+    el.querySelector(".bar").style.width=r.acc?Math.max(4,(r.acc-floor)/(best-floor||1)*100)+"%":"0%";
+  });
+}
+const erows={};
+function renderElim(){
+  const box=$("eboard"),m=S.maps.find(x=>x.lb===S.sel);
+  const showId=elimShow&&Date.now()<elimShow.until?elimShow.id:null;
+  let ps=m?pool(m):active();
+  if(m&&m.committed&&m.elimId&&m.elimId!==showId)ps=ps.filter(p=>p.id!==m.elimId);
+  const res=id=>m&&m.results&&m.results.find(x=>x.id===id);
+  const sc=id=>{const r=res(id);return r&&r.score>0?r.score:0};
+  ps=ps.slice().sort((a,b)=>sc(a.id)-sc(b.id)||a.name.localeCompare(b.name)).reverse();   // best first, bottom player last
+  let redId=null;
+  if(showId&&m&&m.elimId===showId)redId=showId;
+  else if(m&&!m.committed&&m.results&&(m.final||!m.live)){const b=bottomOf(m);if(b)redId=b.p.id}
+  const n=ps.length,avail=$("left").getBoundingClientRect().bottom-box.getBoundingClientRect().top;
+  let cols=1,h=Math.min(64,Math.floor(avail/Math.max(n,1)));
+  while(h<40&&cols<3){cols++;h=Math.min(64,Math.floor(avail/Math.ceil(n/cols)))}
+  h=Math.max(28,h||28);
+  const L={cols,rows:Math.max(1,Math.ceil(n/cols))};
+  box.style.setProperty("--rh",(h-6)+"px");box.style.height=(n?L.rows*h:0)+"px";
+  const ids=new Set(ps.map(p=>p.id));
+  Object.keys(erows).forEach(id=>{
+    if(ids.has(id))return;
+    const el=erows[id];if(el.classList.contains("out"))return;
+    el.classList.add("out");setTimeout(()=>{if(el.classList.contains("out")){el.remove();delete erows[id]}},800);
+  });
+  ps.forEach((p,i)=>{
+    let el=erows[p.id];
+    if(!el){
+      el=document.createElement("div");el.className="row erow";
+      el.innerHTML='<div class="rk"></div><img><div class="nm"></div><div class="tag"></div><div class="pt"></div>';
+      box.appendChild(el);erows[p.id]=el;
+    }
+    el.classList.remove("out");
+    placeRow(el,i,L,h,box.clientWidth);
+    el.classList.toggle("red",p.id===redId);
+    el.classList.toggle("r1",i===0&&!redId&&sc(p.id)>0);
+    el.querySelector(".rk").textContent=i+1;
+    const im=el.querySelector("img");if(im.dataset.s!==p.avatar){im.src=p.avatar||"";im.dataset.s=p.avatar}
+    im.style.display=p.avatar?"block":"none";
+    el.querySelector(".nm").textContent=p.name;
+    el.querySelector(".tag").textContent=showId===p.id?"ELIMINATED":"";
+    const r=res(p.id);
+    el.querySelector(".pt").textContent=r&&r.acc!=null?r.acc.toFixed(2)+"%":(r&&r.score>0?String(r.score):"—");
+  });
+}
+const BLANK="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+/* the big "Current map" panel on the right in elimination mode (same source as the bottom bar) */
+function renderElimMap(o){
+  const src=o.st==="WarmingUp"?lobby.pending:(o.st==="SelectingSong"?null:o.mm);
+  $("song").textContent=o.name;
+  const img=$("cover");if(img.dataset.s!==(o.cover||BLANK)){img.dataset.s=o.cover||BLANK;img.src=o.cover||BLANK}
+  const rows=[];
+  if(src){
+    if(src.author)rows.push(["Artist",src.author]);
+    if(src.diff)rows.push(["Difficulty",src.diff,1]);
+    if(src.mapper)rows.push(["Mapper",src.mapper]);
+    if(src.round)rows.push(["Round",String(src.round)]);
+  }
+  if(o.lbl!=="Current map")rows.push(["Status",o.lbl]);
+  const key=JSON.stringify(rows),box=$("mInfo");
+  if(box._k!==key){
+    box._k=key;box.textContent="";
+    rows.forEach(r=>{
+      const d=document.createElement("div");d.className="ir";
+      const l=document.createElement("span");l.className="il";l.textContent=r[0];
+      const v=document.createElement("span");v.className="iv"+(r[2]?" pill":"");v.textContent=r[1];
+      d.append(l,v);box.appendChild(d);
+    });
+  }
+}
+const tchips={};let dragId=null;
+function chipFor(q){
+  let c=tchips[q.id];
+  if(c)return c;
+  c=document.createElement("div");c.className="chip";c.draggable=true;c.dataset.id=q.id;
+  c.innerHTML='<img alt=""><span class="cn"></span><span class="ca"></span>';
+  c.addEventListener("dragstart",e=>{dragId=q.id;c.classList.add("dragging");try{e.dataTransfer.setData("text/plain",q.id);e.dataTransfer.effectAllowed="move"}catch(x){}});
+  tchips[q.id]=c;return c;
+}
+function renderTeams(){
+  if(dragId)return;   // never rebuild the lists while a name is being dragged
+  if(ensureTeams(false))save();
+  const box=$("tboard"),m=S.maps.find(x=>x.lb===S.sel),lists=teamLists(),st=teamStats(m,lists);
+  box.style.height=Math.max(0,$("left").getBoundingClientRect().bottom-box.getBoundingClientRect().top)+"px";
+  const nameMax=Math.round(Math.min(40,Math.max(18,innerHeight*0.034)));
+  [1,2].forEach(i=>{
+    const T=st.t[i],card=$("tc"+i),nm=card.querySelector(".tname");
+    card.classList.toggle("lead",st.lead===i);
+    nm.textContent=T.name;fit(nm,nameMax,12);
+    card.querySelector(".tacc").textContent=T.acc>0?T.acc.toFixed(2)+"%":"—";
+    card.querySelector(".twins").textContent=T.wins?T.wins+(T.wins===1?" round won":" rounds won"):"";
+  });
+  const nx=lists[3].length,x3=$("tb3");   // many extras: more columns and smaller chips so every name stays reachable
+  x3.style.setProperty("--xc",nx<=3?3:nx<=8?4:nx<=15?6:8);
+  x3.style.setProperty("--xh",nx<=3?"clamp(34px,5vh,52px)":nx<=8?"clamp(30px,4.2vh,44px)":"clamp(24px,3.4vh,36px)");
+  x3.style.setProperty("--xf",nx<=3?"clamp(14px,2.6vh,28px)":nx<=8?"clamp(12px,2.1vh,22px)":"clamp(10px,1.7vh,18px)");
+  const live=new Set(active().map(q=>q.id));
+  Object.keys(tchips).forEach(id=>{if(!live.has(id)){tchips[id].remove();delete tchips[id]}});
+  [1,2,3].forEach(t=>{
+    const body=$("tb"+t),want=lists[t].map(chipFor);
+    if(body.children.length!==want.length||want.some((c,i)=>body.children[i]!==c))want.forEach(c=>body.appendChild(c));
+    lists[t].forEach(q=>{
+      const c=tchips[q.id],r=m&&m.results&&m.results.find(x=>x.id===q.id);
+      const im=c.querySelector("img");if(im.dataset.s!==q.avatar){im.src=q.avatar||"";im.dataset.s=q.avatar}
+      im.style.display=q.avatar?"block":"none";
+      c.querySelector(".cn").textContent=q.name;
+      c.querySelector(".ca").textContent=r&&r.acc>0?r.acc.toFixed(2)+"%":"—";
+      c.classList.toggle("mvp",!!st.mvp&&st.mvp.p.id===q.id&&t!==3);
+    });
+  });
+}
+/* dropping a name: on a team = move there (a full team sends its last player back to where this one came from); on a name = swap */
+function dropOn(team,overId){
+  const id=dragId;dragId=null;
+  document.querySelectorAll(".chip.dragging").forEach(c=>c.classList.remove("dragging"));
+  document.querySelectorAll(".tcard.over").forEach(c=>c.classList.remove("over"));
+  if(!id||!S.team)return;
+  const from=S.team[id];
+  if(overId&&overId!==id&&S.team[overId]!=null){const ot=S.team[overId];S.team[id]=ot;S.team[overId]=from}
+  else if(from!==team){
+    if(team!==3){const mem=active().filter(q=>S.team[q.id]===team&&q.id!==id);if(mem.length>=2)S.team[mem[mem.length-1].id]=from}
+    S.team[id]=team;
+  }
+  save();render();
+}
+function applyTitleFont(){
+  ["syncopate","unbounded","bebas"].forEach(k=>document.body.classList.toggle("tf-"+k,(S.titleFont||"syncopate")===k));
+  $("titleFont").value=S.titleFont||"syncopate";
+}
+function applyMode(){
+  document.body.classList.toggle("elim",isElim()||is2v2());document.body.classList.toggle("v2",is2v2());
+  $("modeSel").value=is2v2()?"v2":isElim()?"elim":"points";
+  $("boardH").textContent=is2v2()?"Teams · drag a name to move a player":isElim()?"Players remaining · round scores":"Overall standings";
+  $("modeHint").textContent=is2v2()?"Two teams of two. Each team's accuracy is the average of its two players; the higher average wins the round. Extras are not scored. The roster follows who is in the room.":isElim()?"After each round the player with the lowest accuracy goes red and is removed. The bottom bar counts players left.":"Points per placement each round; standings add up.";
+  $("autoLbl").textContent=is2v2()?"Auto-record the round winner when the round ends":isElim()?"Auto-eliminate the bottom player when the round ends":"Auto-commit points when the round ends";
+  $("barRemLbl").textContent=isElim()?"Players remaining":"Maps remaining";
+}
+function setTxt(el,v){ if(el.textContent!==v){el.textContent=v;el.classList.remove("swap");void el.offsetWidth;el.classList.add("swap")} }
+function showImg(img,src){
+  if(!src||img.dataset.bad===src){img.style.display="none";img.dataset.s="";return}
+  if(img.dataset.s!==src){img.dataset.s=src;img.src=src}
+  img.style.display="block";
+}
+function renderBar(){
+  const sel=S.maps.find(x=>x.lb===S.sel);
+  const live=wantWs&&lobby.state&&lobby.state!=="None";
+  const st=live?lobby.state:"";
+  const mm=live&&lobby.roundMap&&(st==="Playing"||st==="Results")?lobby.roundMap:sel;
+  const subOf=x=>x?[x.round?"Round "+x.round:"",x.author,x.diff].filter(Boolean).join(" · "):"";
+  let lbl="Current map",name=mm&&mm.song?mm.song:"Waiting for first map…",sub=subOf(mm),cover=mm&&mm.cover||"";
+  if(st==="SelectingSong"){lbl="Selecting song";name="Choosing the next map…";sub="";cover=""}
+  else if(st==="WarmingUp"){const p=lobby.pending;lbl="Loading";name=p&&p.song?p.song:"Map loading…";sub=p?[p.author,p.diff].filter(Boolean).join(" · "):"";cover=p&&p.cover||""}
+  else if(st==="Playing")lbl="Now playing";
+  else if(st==="Results")lbl="Round results";
+  let top=null,tl="Top player";
+  const ed=!!(mm&&mm.edited);
+  if(live&&lobby.top&&!ed){
+    top=lobby.top;
+    if(st==="Results")tl="Round winner";
+    else if(st==="SelectingSong"||st==="WarmingUp")tl="Last round's winner";
+  }else if((!live||ed)&&mm&&mm.results){
+    const r=mm.results.find(x=>x.score>0&&!resExcluded(x));
+    if(r){const p=S.players.find(x=>x.id===r.id);top={name:p?p.name:r.id,acc:r.acc,avatar:p?p.avatar:""}}
+  }
+  $("barLbl").textContent=lbl;setTxt($("barMap"),name);$("barSub").textContent=sub;showImg($("barCover"),cover);
+  $("barTopLbl").textContent=tl;setTxt($("barTop"),top?top.name:"—");
+  $("barAcc").textContent=top&&top.acc!=null?top.acc.toFixed(2)+"%":"";
+  showImg($("barAv"),top&&top.avatar||"");
+  $("barTopSub").textContent=top?(st==="Playing"?"Live accuracy":st==="Results"?"Final accuracy":"Accuracy"):"";
+  // maps remaining = total - maps whose points have been committed (so it ticks down at each Commit, and back up on Undo)
+  if(is2v2()){   // winning team + combined accuracy, and the MVP (best accuracy of the four)
+    const stt=teamStats(mm),w=stt.lead?stt.t[stt.lead]:null,bs2=S.barSize||1;
+    $("barMaps").style.display="flex";
+    $("barRemLbl").textContent="Winning team";
+    setTxt($("barRem"),w?w.name:(stt.tie?"Tied":"—"));
+    $("barRemSub").textContent=w?"Combined "+w.acc.toFixed(2)+"%":(stt.tie?"Combined "+stt.t[1].acc.toFixed(2)+"% each":"Waiting for scores");
+    fit($("barRem"),44*bs2,16*bs2);
+    $("barTopLbl").textContent="MVP";setTxt($("barTop"),stt.mvp?stt.mvp.p.name:"—");
+    $("barAcc").textContent=stt.mvp?stt.mvp.acc.toFixed(2)+"%":"";
+    showImg($("barAv"),stt.mvp&&stt.mvp.p.avatar||"");
+    $("barTopSub").textContent=stt.mvp?"Best accuracy of the 4":"";
+  }else if(isElim()){   // players still in; drops when the elimination is committed
+    const nIn=active().length,nAll=S.players.filter(p=>!isExcluded(p.id,p.name)).length;
+    $("barMaps").style.display="flex";$("barRem").style.fontSize="";$("barRem")._fk=null;
+    setTxt($("barRem"),String(nIn));$("barRemSub").textContent=nAll&&nIn===1?"We have a winner":"of "+nAll;
+  }else{
+  $("barRem").style.fontSize="";$("barRem")._fk=null;
+  const total=S.totalMaps>0?S.totalMaps:0,done=S.maps.filter(x=>x.committed).length,left=Math.max(0,total-done);
+  $("barMaps").style.display=total?"flex":"none";
+  if(total){setTxt($("barRem"),String(left));$("barRemSub").textContent=left?"of "+total:"All maps played"}
+  }
+  if(isElim()||is2v2())renderElimMap({st,lbl,name,cover,mm});
+  const bs=S.barSize||1;
+  const wt=(S.warmText||"").trim();$("warmSub").textContent=wt;$("warmSub").style.display=wt?"":"none";
+  if(document.body.classList.contains("warm"))fit($("warmT"),44*bs,16*bs);
+  fit($("barMap"),44*bs,18*bs);fit($("barTop"),44*bs,18*bs);
+}
+/* shrink a big line until it fits its box (Syncopate is very wide, long names would be cut off) */
+function fit(el,max,min){
+  const k=el.textContent+"|"+el.clientWidth+"|"+max;
+  if(el._fk===k)return;
+  el._fk=k;
+  let s=max;el.style.fontSize=s+"px";
+  while(el.scrollWidth>el.clientWidth+1&&s>min){s--;el.style.fontSize=s+"px"}
+}
+function renderPanel(){
+  $("titleIn").value=S.title;
+  if(document.activeElement!==$("plIn"))$("plIn").value=S.players.map(p=>p.id+", "+p.name).join("\n");
+  $("topPts").value=S.topPts||"";
+  if(document.activeElement!==$("totalMaps"))$("totalMaps").value=S.totalMaps||"";
+  if(document.activeElement!==$("exclIn"))$("exclIn").value=S.exclude||"";
+  $("elimInfo").textContent=isElim()?`Players left: ${active().length} of ${S.players.filter(p=>!isExcluded(p.id,p.name)).length}`+(elimIds(null).size?" · out: "+S.maps.filter(x=>x.committed&&x.elimId).map(x=>{const q=S.players.find(y=>y.id===x.elimId);return q?q.name:x.elimId}).join(", "):""):"";
+  if(is2v2()){
+    const L=teamLists();
+    [1,2].forEach(i=>{
+      const ip=$("tn"+i);ip.placeholder=L[i].length?L[i].map(q=>q.name).join(" & "):"Team "+i+" name";
+      $("tl"+i).textContent=`Team ${i}: ${L[i].length?L[i].map(q=>q.name).join(", "):"(empty)"}`;
+      ip.disabled=!L[i].length;
+      if(document.activeElement!==ip)ip.value=(S.teamNames&&S.teamNames[teamKey(L[i])])||"";
+    });
+  }
+  const doneN=S.maps.filter(x=>x.committed).length;
+  $("remInfo").textContent=S.totalMaps>0?`Committed so far: ${doneN} · remaining: ${Math.max(0,S.totalMaps-doneN)}`:"Counts down each time you press Commit points.";
+  $("startInfo").textContent=S.roundStart?"Counting scores set after "+new Date(S.roundStart).toLocaleTimeString():"No cutoff set: all scores on the map count (including old ones).";
+  const box=$("maps");
+  const sig=JSON.stringify([editLb,S.mode,S.maps.map(m=>[m.lb,m.song,m.committed,m.elimId,!!m.results,m.lb===S.sel,!!m.final,m.lb===editLb&&m.results?m.results.map(r=>[r.id,r.acc]):0]),active().map(p=>p.id+p.name)]);
+  if(box._sig===sig)return;   // don't rebuild buttons on every live score update
+  box._sig=sig;box.innerHTML="";
+  S.maps.forEach((m,i)=>{
+    const d=document.createElement("div");d.className="mp"+(m.lb===S.sel?" sel":"");
+    d.innerHTML=`<div class="t">${i+1}. ${m.song||"Leaderboard "+m.lb}</div><div class="s">${m.committed?(is2v2()?"✔ recorded"+(m.winName?" · "+m.winName+" won":" · tie"):isElim()&&m.elimId?"✔ eliminated "+((S.players.find(q=>q.id===m.elimId)||{}).name||m.elimId):"✔ points counted"):m.results?(is2v2()?"scores in, round not recorded yet":isElim()?"scores in, nobody eliminated yet":"pulled, not counted yet"):"not pulled"}</div>`;
+    const b=(txt,fn,c)=>{const x=document.createElement("button");x.textContent=txt;if(c)x.className=c;x.onclick=fn;d.appendChild(x)};
+    b("Select",()=>{S.sel=m.lb;save();render()});
+    if(!m.committed){if(!m.live)b("Pull scores",()=>pullMap(m));b("Manual",()=>manualEntry(m));b(is2v2()?"Record round":isElim()?"Eliminate bottom":"Commit points",()=>commit(m),"g")}
+    else b("Undo",()=>uncommit(m));
+    if(m.results&&(!m.live||m.final||m.committed))b(editLb===m.lb?"Done editing":"Edit scores",()=>{editLb=editLb===m.lb?null:m.lb;box._sig=null;renderPanel()});
+    b("✕",()=>{S.maps=S.maps.filter(x=>x!==m);if(editLb===m.lb)editLb=null;save();render()});
+    if(editLb===m.lb&&m.results){
+      const ed=document.createElement("div");ed.style.cssText="margin-top:8px;border-top:1px solid var(--line);padding-top:6px";
+      ed.innerHTML='<div class="hint" style="margin:0 0 6px">Fix an accuracy % and press Enter. Places and points re-calculate. Blank = no score.'+(m.committed?' (This map is counted, so the standings update too.)':'')+'</div>';
+      pool(m).forEach(pl=>{
+        const r=m.results.find(x=>x.id===pl.id),row=document.createElement("div");
+        row.style.cssText="display:flex;align-items:center;gap:8px;margin-top:4px";
+        const nm=document.createElement("span");nm.textContent=pl.name;nm.style.cssText="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+        const inp=document.createElement("input");inp.type="number";inp.step="0.01";inp.min="0";inp.max="100";inp.style.width="90px";inp.dataset.pid=pl.id;
+        inp.value=r&&r.acc!=null?(+r.acc).toFixed(2):"";
+        inp.onchange=()=>setScore(m,pl.id,inp.value);
+        const pts=document.createElement("span");pts.className="hint";pts.style.cssText="width:56px;margin:0;text-align:right";pts.textContent=r&&r.points?"+"+r.points:(r&&r.rank?"":"–");
+        row.append(nm,inp,pts);ed.appendChild(row);
+      });
+      d.appendChild(ed);
+    }
+    box.appendChild(d);
+  });
+}
+
+/* ---------- live: Multiplayer+ WebSocket ---------- */
+const DEFAULT_WS="ws://localhost:2948/socket";
+let ws=null,wantWs=false,retryT=null,renderT=null;
+let lobby={players:{},scores:{},state:"None",localId:null,localName:null,localLuid:null,roundMap:null,warned:{},pending:null,top:null,present:{},synced:false,pendingSync:false};
+const wsInfo=t=>{$("wsInfo").textContent=t};
+function liveRender(){ if(renderT)return; renderT=setTimeout(()=>{renderT=null;render()},250) }
+function normAcc(a){ a=Number(a)||0; return a<=1.0001?a*100:a }   // accept 0-1 or 0-100
+function matchRoster(info){
+  if(!info)return null;
+  return active().find(p=>p.id===String(info.id))
+      || active().find(p=>p.name.toLowerCase()===String(info.name||"").toLowerCase())||null;
+}
+function liveResults(){
+  const best=new Map();  // roster id -> {acc,failed}
+  for(const [luid,s] of Object.entries(lobby.scores)){
+    const p=matchRoster(lobby.players[luid]);
+    if(!p)continue;
+    const acc=s.Failed?0:normAcc(s.Accuracy);
+    const prev=best.get(p.id);
+    if(!prev||acc>prev.acc)best.set(p.id,{acc,failed:!!s.Failed});
+  }
+  return active().map(p=>{
+    const b=best.get(p.id);
+    return{id:p.id,score:b&&b.acc>0?Math.round(b.acc*1000):0,acc:b&&b.acc>0?b.acc:null};
+  });
+}
+function startLiveRound(){
+  // drop an unfinished (uncommitted) live map from a previous round
+  // an unfinished round is dropped, but a finished-yet-uncommitted one is kept so points are never lost silently
+  if(S.maps.some(m=>m.live&&m.final&&!m.committed))log("Heads up: the previous round was never committed. It is still in the Maps list (press Commit points, or ✕ to drop it).");
+  S.maps=S.maps.filter(m=>!(m.live&&!m.committed&&!m.final));
+  const n=S.maps.length+1;
+  const m={lb:"live-"+Date.now(),live:true,committed:false,round:n,song:"Round "+n,author:"",diff:""};
+  if(lobby.pending){Object.assign(m,lobby.pending);lobby.pending=null}   // map name seen while the room was loading
+  S.maps.push(m);S.sel=m.lb;lobby.roundMap=m;lobby.scores={};lobby.top=null;
+  log("Round "+n+" started – tracking live scores.");
+}
+function updateLiveMap(){
+  const m=lobby.roundMap;if(!m||m.committed||m.final)return;
+  computeTop();
+  m.results=assignPoints(liveResults());liveRender();
+}
+function endLiveRound(){
+  const m=lobby.roundMap;if(!m||m.committed)return;
+  // short grace period so a last Score update arriving just after "Results" still counts
+  setTimeout(()=>{
+    if(m.committed||m.final)return;
+    computeTop();m.results=assignPoints(liveResults());m.final=true;m.finalAt=Date.now();save();render();
+    const got=m.results.filter(r=>r.score>0).length;
+    log(`Round over – ${got}/${active().length} roster players had scores.`);
+    if($("autoCommit").checked)setTimeout(()=>{if(!m.committed)commit(m)},1500);
+  },1000);
+}
+/* best accuracy among EVERYONE in the room (roster or not) */
+function computeTop(){
+  let best=null;
+  for(const [luid,s] of Object.entries(lobby.scores)){
+    if(s.Failed)continue;
+    const acc=normAcc(s.Accuracy);
+    if(acc<=0)continue;
+    const inf=lobby.players[luid];if(inf&&isExcluded(inf.id,inf.name))continue;   // hidden players can't be "top player"
+    if(!best||acc>best.acc){
+      const info=lobby.players[luid],r=matchRoster(info);
+      best={name:r?r.name:(info?info.name:"Player #"+luid),acc,avatar:r&&r.avatar||""};
+    }
+  }
+  lobby.top=best;
+}
+/* the room left the song without a normal Results screen */
+function abortLiveRound(){
+  const m=lobby.roundMap;if(!m||m.committed||m.final)return;
+  const anyScore=Object.values(lobby.scores).some(s=>!s.Failed&&normAcc(s.Accuracy)>0);
+  if(!anyScore){
+    S.maps=S.maps.filter(x=>x!==m);lobby.roundMap=null;lobby.top=null;
+    S.sel=S.maps.length?S.maps[S.maps.length-1].lb:null;
+    log("Round cancelled before anyone scored – discarded.");
+  }else{
+    computeTop();m.results=assignPoints(liveResults());m.final=true;m.finalAt=Date.now();
+    log("Round ended early (the room left the song). Results kept but NOT auto-committed – press Commit points if they should count.");
+  }
+  save();render();
+}
+/* ---- map info from the SongOverlay socket ---- */
+const DIFFS=["Easy","Normal","Hard","Expert","ExpertPlus"];
+function coverUrl(raw){
+  if(!raw||typeof raw!=="string")return "";
+  if(raw.startsWith("data:"))return raw;
+  if(raw.startsWith("/9j"))return "data:image/jpeg;base64,"+raw;
+  if(raw.startsWith("iVBOR"))return "data:image/png;base64,"+raw;
+  return "";   // unknown encoding: skip the cover rather than show a broken image
+}
+function normMapInfo(i){
+  const d=i.difficulty;
+  const diff=(typeof d==="number"?(DIFFS[d]||String(d)):String(d||"")).replace("ExpertPlus","Expert+");
+  return{song:[i.name,i.sub_name].filter(Boolean).join(" "),author:i.artist||"",mapper:i.mapper||"",diff,cover:coverUrl(i.coverRaw)};
+}
+function applyMap(f,force){
+  const m=lobby.roundMap,st=lobby.state;
+  if(st==="Playing"&&m&&!m.committed&&!m.final){Object.assign(m,f);save();liveRender();log("Map: "+f.song)}
+  else if(force||st==="WarmingUp"||st==="SelectingSong"||!st||st==="None"){lobby.pending=f;liveRender();log("Next map: "+f.song)}
+}
+const MAP_WS="ws://localhost:2947/socket";
+let mws=null,mapRetry=null;
+const mapStat=t=>{$("mapInfoStat").textContent=t};
+function mapConnect(force){
+  clearTimeout(mapRetry);
+  if(mws&&mws.readyState<=1&&!force)return;
+  if(mws){const o=mws;mws=null;o.onclose=o.onmessage=o.onopen=o.onerror=null;try{o.close()}catch(e){}}
+  let sock;try{sock=new WebSocket(MAP_WS)}catch(e){mapStat("Map feed: bad URL");return}
+  mws=sock;
+  mapStat("Map feed: connecting…");
+  sock.onopen=()=>{if(mws===sock)mapStat("Map feed: connected (map names come from your game).")};
+  sock.onmessage=e=>{
+    if(mws!==sock)return;
+    try{const m=JSON.parse(e.data);
+      if(m._event==="mapInfo"){const f=normMapInfo(m.mapInfoChanged||{});if(f.song)applyMap(f)}
+    }catch(err){}
+  };
+  sock.onclose=()=>{
+    if(mws!==sock)return;
+    if(wantWs){mapStat("Map feed: not available. Enable SongOverlay in BeatSaberPlus, or type the map name below. Retrying…");mapRetry=setTimeout(mapConnect,5000)}
+    else mapStat("Map feed: off");
+  };
+  sock.onerror=()=>{};
+}
+function mapDisconnect(){clearTimeout(mapRetry);if(mws){const o=mws;mws=null;o.onclose=o.onmessage=o.onopen=o.onerror=null;try{o.close()}catch(e){}}mapStat("Map feed: off")}
+function importLobby(){
+  const found=new Map();
+  Object.values(lobby.players).forEach(p=>found.set(p.id,p.name));
+  if(lobby.localLuid&&lobby.localId)found.set(lobby.localId,lobby.localName);  // host only if they actually played
+  if(!found.size){log("No lobby players seen yet. Connect first, THEN join the room (or leave and rejoin).");return}
+  let added=0;
+  found.forEach((name,id)=>{ if(!isExcluded(id,name)&&!S.players.find(p=>p.id===id)){S.players.push({id,name,avatar:""});added++} });
+  save();render();
+  log(`Imported ${added} new player(s) from the lobby (${found.size} seen). Delete any non-players in the Players box and press Save players.`);
+}
+function handleBsp(m){
+  if(m._type==="handshake"){
+    lobby.localId=String(m.LocalUserID||"");lobby.localName=m.LocalUserName||"";
+    wsInfo(`Connected to game as ${lobby.localName||"?"}.`);return;
+  }
+  if(m._type!=="event")return;
+  switch(m._event){
+    case "RoomJoined": lobby.players={};lobby.scores={};lobby.localLuid=null;lobby.warned={};lobby.pending=null;lobby.top=null;lobby.present={};lobby.synced=true;lobby.pendingSync=false;log("Joined a room.");if(is2v2())v2Sync();break;
+    case "RoomLeaved": abortLiveRound();lobby.state="None";lobby.pending=null;log("Left the room.");liveRender();break;
+    case "PlayerJoined":{
+      const p=m.PlayerJoined||{};
+      lobby.players[p.LUID]={id:String(p.UserID),name:p.UserName};lobby.present[p.LUID]=1;
+      log(`Player in lobby: ${p.UserName}${matchRoster(lobby.players[p.LUID])?"":"  (not in your roster)"}`);
+      if(is2v2())v2Sync();
+      break;}
+    case "PlayerLeaved":{   // keep their data so final results survive a disconnect; in 2v2 the roster drops them (after the round if one is running)
+      const L=(m.PlayerLeaved||{}).LUID;
+      if(L!=null&&lobby.present[L]){
+        delete lobby.present[L];
+        if(is2v2()){if(lobby.state==="Playing"||lobby.state==="Results")lobby.pendingSync=true;else v2Sync()}
+      }
+      break;}
+    case "RoomState":{
+      const prev=lobby.state;lobby.state=m.RoomState;
+      if(prev==="Playing"&&m.RoomState!=="Playing"&&m.RoomState!=="Results")abortLiveRound();
+      if(m.RoomState==="SelectingSong"||m.RoomState==="Results"||m.RoomState==="None")lobby.pending=null;
+      if(m.RoomState==="Playing"&&prev!=="Playing")startLiveRound();
+      if(m.RoomState==="Results"&&prev!=="Results")endLiveRound();
+      if(is2v2()&&lobby.pendingSync&&m.RoomState!=="Playing"&&m.RoomState!=="Results")v2Sync();
+      wsInfo("Room state: "+m.RoomState);liveRender();break;}
+    case "Score":{
+      const s=m.Score||{};
+      if(s.Deleted){delete lobby.scores[s.LUID];updateLiveMap();break}
+      // Unknown LUID: assume it is the local (host) player, and say so in the log once.
+      if(!lobby.players[s.LUID]&&lobby.localId&&!lobby.localLuid){
+        lobby.localLuid=s.LUID;
+        lobby.players[s.LUID]={id:lobby.localId,name:lobby.localName};lobby.present[s.LUID]=1;
+        log(`Score from unlisted player #${s.LUID} – assuming that is you (${lobby.localName}).`);
+      }
+      if(!lobby.players[s.LUID]&&!lobby.warned[s.LUID]){
+        lobby.warned[s.LUID]=1;
+        log(`Score from unknown player #${s.LUID}. If they are in your event, connect BEFORE joining the room (or leave and rejoin) so their name is seen.`);
+      }
+      {
+        const rm=lobby.roundMap;
+        if(!rm||rm.final||rm.committed){
+          // scores are flowing but our round is over/missing: we missed the state change (e.g. after a reconnect) -> start a fresh round
+          if(lobby.state==="Results"&&rm&&Date.now()-(rm.finalAt||0)<4000)break;   // a straggler right after the results screen (later scores mean a missed state change)
+          lobby.state="Playing";startLiveRound();
+        }else if(!lobby.state||lobby.state==="None"||lobby.state==="SelectingSong"||lobby.state==="WarmingUp")lobby.state="Playing";
+      }
+      lobby.scores[s.LUID]=s;updateLiveMap();break;}
+  }
+}
+/* After a drop the room state we remember is stale. Keep a round that already has scores (finished, not committed),
+   discard an empty one, and forget the room state so the next scores start a fresh round. */
+function resetLobby(){
+  abortLiveRound();
+  lobby.state="None";lobby.scores={};lobby.pending=null;lobby.top=null;lobby.warned={};
+  lobby.present={};lobby.synced=false;lobby.pendingSync=false;   // the room list is unknown until the game tells us again
+}
+function wsConnect(){
+  wantWs=true;clearTimeout(retryT);mapConnect();
+  const url=$("wsUrl").value.trim()||DEFAULT_WS;S.wsUrl=url;save();
+  if(ws){const o=ws;ws=null;o.onclose=o.onmessage=o.onopen=o.onerror=null;try{o.close()}catch(e){}}   // never keep two sockets alive
+  let sock;try{sock=new WebSocket(url)}catch(e){wsInfo("Bad URL: "+e.message);return}
+  ws=sock;
+  wsInfo("Connecting…");$("wsBtn").textContent="Disconnect";
+  sock.onopen=()=>{if(ws===sock)wsInfo("Connected, waiting for the game…")};
+  sock.onmessage=e=>{if(ws!==sock)return;try{handleBsp(JSON.parse(e.data))}catch(err){logOnce("Bad message: "+err.message)}};
+  sock.onclose=()=>{
+    if(ws!==sock)return;
+    const was=lobby.state;
+    resetLobby();render();
+    if(wantWs){
+      if(was&&was!=="None")log("Lost the connection to the game (room state reset). Finished scores are kept. Reconnecting…");
+      wsInfo("Lost connection – retrying in 3s (is Beat Saber running with Multiplayer+ on?)");retryT=setTimeout(wsConnect,3000);
+    }else{wsInfo("Not connected.");$("wsBtn").textContent="Connect"}
+  };
+  sock.onerror=()=>{};
+}
+function wsDisconnect(){
+  wantWs=false;clearTimeout(retryT);mapDisconnect();
+  if(ws){const o=ws;ws=null;o.onclose=o.onmessage=o.onopen=o.onerror=null;try{o.close()}catch(e){}}
+  resetLobby();render();
+  $("wsBtn").textContent="Connect";wsInfo("Not connected.");
+}
+/* the "stuck" escape hatch: forget the room state and reconnect both feeds */
+function resync(){
+  log("Resyncing: room state cleared, reconnecting…");
+  resetLobby();render();
+  wsConnect();mapConnect(true);
+}
+
+/* ---------- background image ---------- */
+const BGKEY="bsTourneyBg";   // kept in its own storage slot so a big image can never break the tournament data
+let bgData=null;try{bgData=localStorage.getItem(BGKEY)}catch(e){}
+function applyBg(){
+  const dim=S.bgDim==null?0.45:S.bgDim;
+  $("bgimg").style.backgroundImage=bgData?`url("${bgData}")`:"none";
+  $("stage").style.setProperty("--dim",dim);
+  $("bgDim").value=Math.round(dim*100);
+  document.body.classList.toggle("hasbg",!!bgData);
+}
+function setBgFile(f){
+  if(!f)return;
+  const u=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    // shrink to at most 1920px wide so it stays small enough to save (and is plenty for a 1080p stream)
+    const k=Math.min(1,1920/img.width),c=document.createElement("canvas");
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    bgData=c.toDataURL("image/jpeg",0.88);
+    URL.revokeObjectURL(u);
+    try{localStorage.setItem(BGKEY,bgData);log(`Background set (${Math.round(bgData.length/1024)} KB).`)}
+    catch(e){log("Background is showing, but it was too big to remember after a restart. Try a smaller image.")}
+    applyBg();
+  };
+  img.onerror=()=>log("Couldn't read that image file.");
+  img.src=u;
+}
+
+/* ---------- title image + layout ---------- */
+const TTLKEY="bsTourneyTitleImg";   // own storage slot, like the background
+let ttlData=null;try{ttlData=localStorage.getItem(TTLKEY)}catch(e){}
+function applyTitle(){
+  const h=S.ttlH||90,img=$("ttlImg");
+  $("ttl").style.display=ttlData?"none":"";
+  if(ttlData){
+    if(img._d!==ttlData){img._d=ttlData;img.src=ttlData}
+    img.style.display="block";img.style.setProperty("--th",h+"px");
+  }else{img.style.display="none";img._d=null;img.removeAttribute("src")}
+  const bl=$("barLogo");   // same image, also shown at the left of the bottom bar
+  if(ttlData){if(bl._d!==ttlData){bl._d=ttlData;bl.src=ttlData}bl.style.display="block"}
+  else{bl.style.display="none";bl._d=null;bl.removeAttribute("src")}
+  $("ttlH").value=h;
+}
+function setTitleFile(f){
+  if(!f)return;
+  const u=URL.createObjectURL(f),img=new Image();
+  img.onload=()=>{
+    URL.revokeObjectURL(u);
+    if(!img.width||!img.height){log("Couldn't read that image file.");return}
+    // keep it small, and keep transparency (PNG) unless it was a JPEG
+    const k=Math.min(1,1400/img.width,320/img.height),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    ttlData=c.toDataURL(f.type==="image/jpeg"?"image/jpeg":"image/png",0.92);
+    try{localStorage.setItem(TTLKEY,ttlData);log(`Title image set (${Math.round(ttlData.length/1024)} KB).`)}
+    catch(e){log("Title image is showing, but it was too big to remember after a restart. Try a smaller image.")}
+    applyTitle();render();
+  };
+  img.onerror=()=>{URL.revokeObjectURL(u);log("Couldn't read that image file.")};
+  img.src=u;
+}
+function applyMsg(){
+  const t=(S.msg||"").trim(),m=$("msg");
+  $("msgTxt").textContent=t;   // textContent, so anything typed is shown as plain text
+  m.style.display=t?"flex":"none";
+  m.style.setProperty("--ms",(S.msgSize||20)+"px");
+  $("msgSize").value=S.msgSize||20;
+  if(document.activeElement!==$("msgIn"))$("msgIn").value=S.msg||"";
+}
+function applyLayout(){
+  document.body.classList.toggle("stacked",!!S.stacked);
+  $("stackedChk").checked=!!S.stacked;
+}
+
+/* ---------- results / podium ---------- */
+let resT=null;
+function applyBarSize(){
+  const v=S.barSize||1;
+  $("bar").style.setProperty("--bs",v);$("barSize").value=Math.round(v*100);
+  ["barMap","barTop","warmT","barRem"].forEach(id=>{$(id)._fk=null});
+}
+function lastScoreOf(id){const m=[...S.maps].reverse().find(x=>x.committed&&x.results);const r=m&&m.results.find(y=>y.id===id);return r?r.score:0}
+function podiumData(){
+  if(is2v2()){   // the two teams, most round wins first (ties: higher accuracy in the latest round)
+    const lm=[...S.maps].reverse().find(x=>x.committed&&x.results)||S.maps.find(x=>x.lb===S.sel),stt=teamStats(lm);
+    return [1,2].map(i=>stt.t[i]).filter(T=>T.list.length)
+      .sort((a,b)=>b.wins-a.wins||b.acc-a.acc||a.name.localeCompare(b.name))
+      .map(T=>({p:{name:T.name,avatar:""},label:T.wins+(T.wins===1?" ROUND WON":" ROUNDS WON")}));
+  }
+  if(isElim()){   // last one standing wins, then the most recently eliminated
+    const out=S.maps.filter(m=>m.committed&&m.elimId).map(m=>m.elimId);
+    const surv=active().slice().sort((a,b)=>lastScoreOf(b.id)-lastScoreOf(a.id)||a.name.localeCompare(b.name));
+    const rows=surv.map(p=>({p,label:surv.length===1?"LAST STANDING":"STILL IN"}));
+    [...out].reverse().forEach(id=>{const q=S.players.find(x=>x.id===id);if(q)rows.push({p:q,label:"OUT · ROUND "+(out.indexOf(id)+1)})});
+    return rows.slice(0,3);
+  }
+  return active().map(p=>({p,t:totalFor(p.id),g:lastGain(p.id)}))
+    .sort((a,b)=>b.t-a.t||b.g-a.g||a.p.name.localeCompare(b.p.name)).slice(0,3);
+}
+function buildResults(){
+  const top=podiumData(),pod=$("podium");
+  pod.innerHTML="";
+  const winner=top[0]?top[0].p.name:"";
+  const txt=(S.congrats==null?"Congratulations {winner}!":S.congrats).replace(/\{winner\}/gi,winner);
+  $("congrats").textContent=txt;$("congrats").style.display=txt.trim()?"":"none";
+  if(!top.length){pod.innerHTML='<div class="none">No players yet</div>'}
+  else{
+    [2,1,3].forEach(place=>{
+      const e=top[place-1];if(!e)return;
+      const c=document.createElement("div");c.className="pc p"+place;
+      const col=document.createElement("div");col.style.cssText="display:flex;flex-direction:column;align-items:center;width:100%;justify-content:flex-end";
+      const av=document.createElement("img");av.className="pav";if(e.p.avatar)av.src=e.p.avatar;else av.style.display="none";
+      av.onerror=()=>{av.style.display="none"};
+      const nm=document.createElement("div");nm.className="pnm";nm.textContent=e.p.name;
+      const pt=document.createElement("div");pt.className="ppt";pt.textContent=e.label||(e.t+" PTS");
+      const blk=document.createElement("div");blk.className="blk";blk.textContent=place;
+      blk.style.height=({1:"42vh",2:"30vh",3:"21vh"})[place];
+      col.append(av,nm,pt,blk);c.appendChild(col);pod.appendChild(c);
+    });
+  }
+  const lg=$("resLogo");lg.innerHTML="";
+  if(ttlData){const i=document.createElement("img");i.src=ttlData;i.alt="";lg.appendChild(i)}
+  else{const d=document.createElement("div");d.className="title";d.textContent=S.title;lg.appendChild(d)}
+}
+function applyResults(){
+  const on=!!S.showResults;
+  document.body.classList.toggle("showres",on);
+  if(on)buildResults();
+}
+function showResults(){clearTimeout(resT);S.showResults=true;save();applyResults()}
+function hideResults(){clearTimeout(resT);S.showResults=false;save();applyResults();render()}
+function tourneyDone(){
+  if(isElim())return S.maps.some(m=>m.committed&&m.elimId)&&active().length<=1;
+  return S.totalMaps>0&&S.maps.filter(x=>x.committed).length>=S.totalMaps;
+}
+function checkAutoResults(){
+  if(S.noAutoRes||S.showResults||!tourneyDone())return;
+  clearTimeout(resT);
+  resT=setTimeout(()=>{   // let the final change animate on the leaderboard first
+    if(!S.noAutoRes&&!S.showResults&&tourneyDone())showResults();
+  },8000);
+}
+
+function toggleWarm(){document.body.classList.toggle("warm");$("warmT")._fk=null;render()}
+/* ---------- wiring ---------- */
+$("savePl").onclick=savePlayers;
+$("addMap").onclick=addMap;
+$("mapIn").onkeydown=e=>{if(e.key==="Enter")addMap()};
+$("titleIn").oninput=e=>{S.title=e.target.value||"BEAT SABER TOURNAMENT";save();$("ttl").textContent=S.title};
+$("topPts").onchange=e=>{S.topPts=parseInt(e.target.value)||null;save()};
+$("startRound").onclick=()=>{S.roundStart=Date.now();save();render();log("Round start stamped.")};
+$("clearStart").onclick=()=>{S.roundStart=null;save();render()};
+$("auto").onchange=setAuto;
+$("wsUrl").value=S.wsUrl||DEFAULT_WS;
+$("autoCommit").checked=!!S.autoCommit;
+$("autoCommit").onchange=e=>{S.autoCommit=e.target.checked;save()};
+$("wsBtn").onclick=()=>wantWs?wsDisconnect():wsConnect();
+$("resync").onclick=resync;
+$("refreshMap").onclick=()=>{mapConnect(true);log("Map feed reconnecting…")};
+$("titleFont").onchange=e=>{S.titleFont=e.target.value;save();applyTitleFont()};
+$("modeSel").onchange=e=>{S.mode=e.target.value;if(S.mode==="v2")ensureTeams(true);save();applyMode();render()};
+$("wsImport").onclick=importLobby;
+$("v2Sync").onclick=()=>v2Sync(true);
+$("v2Reset").onclick=()=>{S.team={};ensureTeams(true);save();render();log("Teams re-dealt in roster order.")};
+[1,2].forEach(i=>{$("tn"+i).oninput=e=>{
+  const k=teamKey(teamLists()[i]);if(!k)return;
+  S.teamNames=S.teamNames||{};const v=e.target.value.trim();
+  if(v)S.teamNames[k]=v;else delete S.teamNames[k];
+  save();render();
+}});
+document.querySelectorAll(".tcard").forEach(z=>{
+  const team=+z.dataset.team;
+  z.addEventListener("dragover",e=>{if(!dragId)return;e.preventDefault();try{e.dataTransfer.dropEffect="move"}catch(x){}z.classList.add("over")});
+  z.addEventListener("dragleave",e=>{if(!z.contains(e.relatedTarget))z.classList.remove("over")});
+  z.addEventListener("drop",e=>{e.preventDefault();const c=e.target.closest?e.target.closest(".chip"):null;dropOn(team,c?c.dataset.id:null)});
+});
+document.addEventListener("dragend",()=>{   // dropped outside any team: just put things back
+  if(dragId){dragId=null;document.querySelectorAll(".chip.dragging,.tcard.over").forEach(c=>c.classList.remove("dragging","over"));render()}
+});
+$("mapName").onchange=e=>{
+  const v=e.target.value.trim();if(!v)return;
+  applyMap({song:v,author:"",mapper:"",diff:"",cover:""},true);
+  e.target.value="";
+};
+["barCover","barAv"].forEach(id=>{$(id).onerror=function(){this.dataset.bad=this.dataset.s;this.style.display="none"}});
+window.addEventListener("resize",render);
+// the stage also changes size when the control panel is hidden/shown (H), so re-fit the rows then too
+if(window.ResizeObserver){let raf=0;new ResizeObserver(()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render)}).observe($("stage"))}
+$("bgFile").onchange=e=>{setBgFile(e.target.files[0]);e.target.value=""};
+$("bgDim").oninput=e=>{S.bgDim=e.target.value/100;save();applyBg()};
+$("ttlFile").onchange=e=>{setTitleFile(e.target.files[0]);e.target.value=""};
+$("ttlH").oninput=e=>{S.ttlH=+e.target.value;save();applyTitle();render()};
+$("ttlClear").onclick=()=>{ttlData=null;try{localStorage.removeItem(TTLKEY)}catch(e){}applyTitle();render();log("Title image removed – showing the text title.")};
+$("stackedChk").onchange=e=>{S.stacked=e.target.checked;save();applyLayout();render()};
+$("msgIn").oninput=e=>{S.msg=e.target.value;save();applyMsg();render()};
+$("msgSize").oninput=e=>{S.msgSize=+e.target.value;save();applyMsg();render()};
+$("barLogo").onload=()=>{$("barMap")._fk=null;render()};   // its width is only known once decoded; re-fit the map name to the space left
+$("totalMaps").oninput=e=>{const v=parseInt(e.target.value);S.totalMaps=v>0?v:null;save();render()};
+$("barSize").oninput=e=>{S.barSize=e.target.value/100;save();applyBarSize();render()};
+$("congIn").oninput=e=>{S.congrats=e.target.value;save();if(S.showResults)buildResults()};
+$("congIn").value=S.congrats==null?"Congratulations {winner}!":S.congrats;
+$("noAutoRes").checked=!!S.noAutoRes;
+$("noAutoRes").onchange=e=>{S.noAutoRes=e.target.checked;save();if(S.noAutoRes)clearTimeout(resT);else checkAutoResults()};
+$("endTourney").onclick=showResults;
+$("warmIn").value=S.warmText||"";
+$("warmIn").oninput=e=>{S.warmText=e.target.value;save();render()};
+$("warmBtn").onclick=toggleWarm;
+$("resBack").onclick=hideResults;
+$("exclIn").oninput=e=>{S.exclude=e.target.value;refreshExcluded()};
+applyMode();applyTitleFont();applyLayout();applyTitle();applyMsg();applyBarSize();applyResults();
+document.querySelectorAll("#panel details").forEach(d=>{
+  if(S.open&&S.open[d.id]!=null)d.open=S.open[d.id];
+  d.addEventListener("toggle",()=>{S.open=S.open||{};S.open[d.id]=d.open;save()});
+});
+$("bgClear").onclick=()=>{bgData=null;try{localStorage.removeItem(BGKEY)}catch(e){}applyBg();log("Background removed.")};
+applyBg();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{["barMap","barTop"].forEach(id=>{$(id)._fk=null});render()});   // re-fit once Syncopate has loaded
+$("reset").onclick=()=>{if(confirm("Wipe everything?")){localStorage.removeItem("bsTourney");location.reload()}};
+document.addEventListener("keydown",e=>{
+  if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName))return;
+  if(e.key.toLowerCase()==="h")$("panel").classList.toggle("hide");
+  if(e.key.toLowerCase()==="w")toggleWarm();
+  if(e.code==="Space"&&S.showResults){e.preventDefault();hideResults()}   // Space leaves the results screen
+});
+$("demo").onclick=()=>{
+  const names=Array.from({length:8},(_,i)=>"testname"+(i+1));
+  S.players=names.map((n,i)=>({id:"demo"+i,name:n,avatar:""}));
+  S.maps=[1,2,3].map(i=>({lb:"d"+i,committed:false,song:"Demo Song "+i,author:"Demo Artist",diff:"ExpertPlus",maxScore:1000000}));
+  S.sel="d1";S.topPts=null;
+  const runDemo=async()=>{
+    for(const m of S.maps){
+      S.sel=m.lb;
+      m.results=assignPoints(S.players.map(p=>{const acc=88+Math.random()*10;return{id:p.id,score:acc*10000,acc}}));
+      save();render();await new Promise(r=>setTimeout(r,2500));
+      commit(m);await new Promise(r=>setTimeout(r,4500));
+    }
+  };
+  save();render();runDemo();
+};
+render();
+</script>
+</body>
+</html>
